@@ -419,6 +419,12 @@ def cancel_booking_by_patient(
 
 
 STALE_CONFIRMATION_LINK = "Este link era para el horario anterior."
+# Por dónde le llegó el link al paciente; solo cambia lo que queda en la auditoría (spec 0012).
+CONFIRMATION_CHANNELS = {"whatsapp"}
+
+
+def _confirmation_channel(value: str | None) -> str:
+    return value if value in CONFIRMATION_CHANNELS else "email"
 
 
 @router.get("/reservar/turno/{public_token}/confirmar", response_class=HTMLResponse)
@@ -426,12 +432,13 @@ def confirmation_page(
     request: Request,
     public_token: str,
     c: str | None = None,
+    canal: str | None = None,
     db: Session = Depends(get_db),
     schedule_service: ScheduleService = Depends(get_schedule_service),
     payment_service: PaymentService = Depends(get_payment_service),
     booking_service: BookingService = Depends(get_booking_service),
 ):
-    """Landing of the "Confirmar turno" email button (spec 0005).
+    """Landing of the "Confirmar turno" email button (spec 0005) and of the WhatsApp reminder link (spec 0012).
 
     Opening it never confirms: mail providers open links to scan them, so the patient confirms
     with a button on this page.
@@ -453,6 +460,7 @@ def confirmation_page(
         {
             **view,
             "confirm_code": c if can_confirm else None,
+            "confirm_channel": canal if _confirmation_channel(canal) != "email" else None,
             "stale_confirmation_link": not valid and view["is_upcoming"],
             "message": None,
             "error": None,
@@ -464,6 +472,7 @@ def confirmation_page(
 def confirm_booking_by_patient(
     public_token: str,
     c: str = Form(""),
+    canal: str = Form(""),
     db: Session = Depends(get_db),
     schedule_service: ScheduleService = Depends(get_schedule_service),
 ):
@@ -476,7 +485,7 @@ def confirm_booking_by_patient(
             status_url, error=f"{STALE_CONFIRMATION_LINK} Para confirmar, usá el email más reciente que te mandamos."
         )
     try:
-        schedule_service.confirm_by_patient(db, appointment, channel="email")
+        schedule_service.confirm_by_patient(db, appointment, channel=_confirmation_channel(canal))
     except DomainError as exc:
         db.rollback()
         return redirect_with_message(status_url, error=exc.detail)

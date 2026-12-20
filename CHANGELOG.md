@@ -103,6 +103,11 @@ y versionado semántico.
   turnos, no una historia clínica. Migración `20261001_11` borra la columna.
 
 ### Added
+- **Recordatorio por WhatsApp desde el panel** (especificación 0012). Cada turno reservado o confirmado con
+  celular tiene el botón *WhatsApp*: abre el WhatsApp de recepción con el recordatorio ya escrito (día, hora,
+  profesional y dirección). Si el paciente todavía no confirmó, el mensaje trae el mismo link de confirmación
+  del email, así que al confirmar el turno cambia solo en el panel. No usa la API de Meta: no tiene costo por
+  mensaje ni requiere encender el bot. La confirmación que llega por ese link queda auditada como WhatsApp.
 - **El panel dice quién creó cada turno** (especificación 0011): «Reservó el paciente» si fue por la web, o «Cargó
   Laura Gómez (recepción)» si lo cargó alguien del equipo. Va como una línea de texto bajo el estado, en la lista de
   turnos y en la agenda de hoy del resumen. Si el usuario ya no existe o el turno viene de una carga técnica, dice

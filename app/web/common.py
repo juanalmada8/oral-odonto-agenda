@@ -3,7 +3,7 @@
 import hashlib
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi import Request
 from fastapi.responses import RedirectResponse
@@ -23,8 +23,10 @@ from app.core.enums import (
     UserRole,
 )
 from app.core.exceptions import DomainError
+from app.integrations.whatsapp import whatsapp_recipient
 from app.models.user import User
 from app.services.booking_service import PUBLIC_ACTOR
+from app.services.messages import MessageComposer
 from app.services.professional_service import ProfessionalService
 from app.utils.formatting import DAY_LABELS, format_long_date, format_money, format_short_date, mask_email
 from app.utils.validation import format_phone_for_display
@@ -65,6 +67,19 @@ def status_label(status: AppointmentStatus | PaymentStatus | str | None) -> str:
     return str(status or "")
 
 
+# Turnos a los que tiene sentido recordarles la cita (spec 0012): una seña en espera todavía no es un turno.
+WHATSAPP_REMINDER_STATUSES = (AppointmentStatus.RESERVED, AppointmentStatus.CONFIRMED)
+
+
+def whatsapp_reminder_url(appointment) -> str | None:
+    """Link a WhatsApp con el recordatorio ya escrito (spec 0012), o None si no corresponde."""
+    phone = appointment.notification_phone
+    if not phone or appointment.status not in WHATSAPP_REMINDER_STATUSES or appointment.starts_at <= clock.now():
+        return None
+    text = MessageComposer(get_settings()).whatsapp_reminder_text(appointment)
+    return f"https://wa.me/{whatsapp_recipient(phone)}?text={quote(text, safe='')}"
+
+
 templates.env.filters["money"] = format_money
 templates.env.filters["long_date"] = format_long_date
 templates.env.filters["short_date"] = format_short_date
@@ -78,6 +93,7 @@ templates.env.filters["money_input"] = lambda value: "" if value is None else f"
 templates.env.globals["settings"] = get_settings()
 templates.env.globals["clock_now"] = lambda: clock.now()
 templates.env.globals["asset_url"] = asset_url
+templates.env.globals["whatsapp_reminder_url"] = whatsapp_reminder_url
 
 
 def redirect_with_message(

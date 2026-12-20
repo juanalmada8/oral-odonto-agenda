@@ -6,6 +6,12 @@
 {% if origin %}<div class="small origin{% if origin.online %} origin--online{% endif %}">{{ origin.label }}</div>{% endif %}
 {%- endmacro %}
 
+{# Recordatorio por WhatsApp (spec 0012): abre el WhatsApp de quien está en el panel con el mensaje escrito. #}
+{% macro whatsapp_button(appointment) -%}
+{% set url = whatsapp_reminder_url(appointment) %}
+{% if url %}<a class="ghost-button compact" href="{{ url }}" target="_blank" rel="noopener" title="Abre WhatsApp con el recordatorio escrito">WhatsApp</a>{% endif %}
+{%- endmacro %}
+
 {% macro payment_badge(appointment) -%}
 {% set payment = appointment.latest_payment %}
 {% if appointment.deposit_amount %}

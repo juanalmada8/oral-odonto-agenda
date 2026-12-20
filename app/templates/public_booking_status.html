@@ -116,6 +116,7 @@
             <p class="confirm-box__text">Confirmanos que vas a venir así te esperamos.</p>
             <form method="post" action="/reservar/turno/{{ appointment.public_token }}/confirmar">
               <input type="hidden" name="c" value="{{ confirm_code }}" />
+              {% if confirm_channel %}<input type="hidden" name="canal" value="{{ confirm_channel }}" />{% endif %}
               <button type="submit">Sí, voy a ir</button>
             </form>
           </div>
