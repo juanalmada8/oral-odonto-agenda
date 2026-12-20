@@ -2929,6 +2929,12 @@ fieldset {
     width: 100%;
   }
 
+  /* El botón de WhatsApp (spec 0012) ocupa su parte de la fila y tiene altura de dedo. */
+  .data-table--stacked td[data-label="Acciones"] .row-actions > .ghost-button.compact {
+    flex: 1;
+    min-height: var(--control);
+  }
+
   .data-table--stacked .row-menu > summary {
     width: var(--control);
   }

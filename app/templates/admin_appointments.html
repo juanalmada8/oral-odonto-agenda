@@ -1,5 +1,5 @@
 {% extends "base_admin.html" %}
-{% from "_macros.html" import status_badge, payment_badge, appointment_actions, origin_line, time_input, duration_select, patient_picker %}
+{% from "_macros.html" import status_badge, payment_badge, appointment_actions, origin_line, whatsapp_button, time_input, duration_select, patient_picker %}
 
 {% block content %}
 <script src="{{ asset_url('patient-picker.js') }}" defer></script>
@@ -193,6 +193,7 @@
           <td data-label="Seña">{{ payment_badge(appointment) }}</td>
           <td data-label="Acciones">
             <div class="row-actions">
+              {{ whatsapp_button(appointment) }}
               {{ appointment_actions(
                    appointment,
                    actions_for(appointment),

@@ -1,5 +1,5 @@
 {% extends "base_admin.html" %}
-{% from "_macros.html" import status_badge, payment_badge, appointment_actions, origin_line %}
+{% from "_macros.html" import status_badge, payment_badge, appointment_actions, origin_line, whatsapp_button %}
 
 {% block content %}
 {% for alert in alerts %}
@@ -85,7 +85,7 @@
           </td>
           <td data-label="Seña">{{ payment_badge(appointment) }}</td>
           <td data-label="Motivo">{{ appointment.reason or "—" }}</td>
-          <td data-label="Acciones"><div class="row-actions">{{ appointment_actions(appointment, actions_for(appointment), request.url.path ~ '?' ~ request.url.query) }}</div></td>
+          <td data-label="Acciones"><div class="row-actions">{{ whatsapp_button(appointment) }}{{ appointment_actions(appointment, actions_for(appointment), request.url.path ~ '?' ~ request.url.query) }}</div></td>
         </tr>
         {% else %}
         <tr>

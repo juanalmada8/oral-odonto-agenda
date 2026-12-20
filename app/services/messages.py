@@ -197,6 +197,28 @@ class MessageComposer:
             ),
         )
 
+    def whatsapp_reminder_text(self, appointment: Appointment) -> str:
+        """Reminder that reception sends from its own WhatsApp (spec 0012).
+
+        Until the patient confirms, it carries the same confirmation link as the email, tagged so the
+        confirmation is recorded as coming from WhatsApp.
+        """
+        base_url = self.settings.public_base_url
+        professional = appointment.professional
+        opening = (
+            f"Hola {appointment.patient.first_name}, te recordamos tu turno en {self.settings.clinic_name} "
+            f"el {format_long_date(appointment.starts_at)} a las {appointment.starts_at:%H:%M} h "
+            f"con {professional.first_name} {professional.last_name}."
+        )
+        if self.settings.clinic_address:
+            opening += f" Te esperamos en {self.settings.clinic_address}."
+        if appointment.attendance_confirmed_at is None:
+            link = f"{base_url}{confirmation_path(self.settings.secret_key, appointment)}&canal=whatsapp"
+            follow_up = f"Para confirmarlo o avisarnos que no podés venir, entrá acá: {link}"
+        else:
+            follow_up = f"Si necesitás cambiarlo, entrá acá: {base_url}/reservar/turno/{appointment.public_token}"
+        return f"{opening}\n\n{follow_up}"
+
     def when_text(self, appointment: Appointment) -> str:
         return f"{format_long_date(appointment.starts_at)} a las {appointment.starts_at:%H:%M} h"
 
