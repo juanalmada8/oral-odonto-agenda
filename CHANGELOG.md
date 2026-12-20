@@ -108,6 +108,11 @@ y versionado semántico.
   profesional y dirección). Si el paciente todavía no confirmó, el mensaje trae el mismo link de confirmación
   del email, así que al confirmar el turno cambia solo en el panel. No usa la API de Meta: no tiene costo por
   mensaje ni requiere encender el bot. La confirmación que llega por ese link queda auditada como WhatsApp.
+- **La agenda del resumen muestra el día del sillón** (especificación 0013). En lugar de la tabla, los turnos
+  van en orden con una franja del color de su estado y, entre ellos, los **huecos libres** dentro del horario
+  de atención (*"Libre · 11:00 a 12:00 · 1 h"*), para ofrecerlos cuando llama un paciente. Filtrando por
+  profesional, lo que ocupa el sillón otra profesional aparece como *"Sillón ocupado"*, sin datos del
+  paciente. Los cancelados van aparte, plegados.
 - **El panel dice quién creó cada turno** (especificación 0011): «Reservó el paciente» si fue por la web, o «Cargó
   Laura Gómez (recepción)» si lo cargó alguien del equipo. Va como una línea de texto bajo el estado, en la lista de
   turnos y en la agenda de hoy del resumen. Si el usuario ya no existe o el turno viene de una carga técnica, dice

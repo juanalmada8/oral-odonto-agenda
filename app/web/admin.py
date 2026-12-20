@@ -289,6 +289,9 @@ def dashboard(
         db, day=agenda_date, professional_id=selected_professional_id
     )
     counts = serialize_status_counts(appointments)
+    timeline = None if unlinked_professional else schedule_service.day_timeline(
+        db, day=agenda_date, appointments=appointments, professional_id=selected_professional_id
+    )
 
     alerts = []
     if current_user.role in STAFF:
@@ -332,6 +335,7 @@ def dashboard(
         active_page="dashboard",
         professionals=[] if scope else active_professionals(db, professional_service),
         appointments=appointments,
+        timeline=timeline,
         origins=appointment_origins(db, appointments),
         agenda_date=agenda_date.isoformat(),
         agenda_is_today=agenda_date == today,

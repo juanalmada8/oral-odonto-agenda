@@ -77,6 +77,35 @@ class SeriesResult:
     skipped: list[tuple[datetime, str]]
 
 
+# Shorter free stretches are leftovers, not something reception can offer (spec 0013).
+MIN_FREE_GAP = timedelta(minutes=15)
+
+
+@dataclass(frozen=True)
+class TimelineEntry:
+    """One stretch of the chair's day (spec 0013).
+
+    kind: "appointment" (one the viewer may see), "busy" (another professional's, shown without
+    the patient) or "free" (nobody in the chair while someone attends).
+    """
+
+    kind: str
+    starts_at: datetime
+    ends_at: datetime
+    appointment: Appointment | None = None
+    professional_name: str | None = None
+
+    @property
+    def minutes(self) -> int:
+        return int((self.ends_at - self.starts_at).total_seconds() // 60)
+
+
+@dataclass(frozen=True)
+class DayTimeline:
+    entries: list[TimelineEntry]
+    cancelled: list[Appointment]
+
+
 class ScheduleService:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -142,6 +171,75 @@ class ScheduleService:
             date_from=date_range_start(day),
             date_to=date_range_end(day),
         )
+
+    def day_timeline(
+        self, db: Session, *, day: date, appointments: list[Appointment], professional_id: int | None = None
+    ) -> DayTimeline:
+        """The chair's day in order (spec 0013): the visible appointments, the free gaps between them
+        within opening hours, and, when only one professional is shown, the others' turns as busy.
+
+        `appointments` is the viewer's agenda for the day, already narrowed to `professional_id`.
+        """
+        cancelled = [item for item in appointments if item.status == AppointmentStatus.CANCELLED]
+        shown = [item for item in appointments if item.status not in (AppointmentStatus.CANCELLED, AppointmentStatus.EXPIRED)]
+        entries = [TimelineEntry("appointment", item.starts_at, item.ends_at, appointment=item) for item in shown]
+
+        in_the_chair = db.scalars(
+            select(Appointment)
+            .options(joinedload(Appointment.professional))
+            .where(Appointment.starts_at < date_range_start(day + timedelta(days=1)))
+            .where(Appointment.ends_at > date_range_start(day))
+            .where(self._blocking_filter())
+        ).all()
+        windows = select(AvailabilityWindow).where(AvailabilityWindow.availability_date == day)
+        if professional_id:
+            windows = windows.where(AvailabilityWindow.professional_id == professional_id)
+        spans = self._merged_spans_by_day(db.scalars(windows).all()).get(day, [])
+
+        if professional_id:
+            # Only what takes the chair during this professional's hours, one entry per stretch.
+            others: dict[str, list[tuple[datetime, datetime]]] = defaultdict(list)
+            for item in in_the_chair:
+                if item.professional_id != professional_id:
+                    name = f"{item.professional.first_name} {item.professional.last_name}"
+                    others[name].append((item.starts_at, item.ends_at))
+            entries += [
+                TimelineEntry("busy", start, end, professional_name=name)
+                for name, intervals in others.items()
+                for start, end in self._merge_spans(intervals)
+                if any(start < span_end and end > span_start for span_start, span_end in spans)
+            ]
+
+        if day >= clock.today():
+            busy = self._merge_spans([(item.starts_at, item.ends_at) for item in in_the_chair])
+            now = clock.now()
+            entries += [
+                TimelineEntry("free", start, end)
+                for start, end in self._subtract_spans(spans, busy)
+                if end - start >= MIN_FREE_GAP and end > now
+            ]
+
+        order = {"appointment": 0, "busy": 1, "free": 2}
+        entries.sort(key=lambda entry: (entry.starts_at, order[entry.kind]))
+        return DayTimeline(entries=entries, cancelled=cancelled)
+
+    @staticmethod
+    def _subtract_spans(
+        spans: list[tuple[datetime, datetime]], busy: list[tuple[datetime, datetime]]
+    ) -> list[tuple[datetime, datetime]]:
+        """What is left of `spans` once the (merged, sorted) `busy` intervals are taken out."""
+        free: list[tuple[datetime, datetime]] = []
+        for start, end in spans:
+            cursor = start
+            for busy_start, busy_end in busy:
+                if busy_end <= cursor or busy_start >= end:
+                    continue
+                if busy_start > cursor:
+                    free.append((cursor, busy_start))
+                cursor = max(cursor, busy_end)
+            if cursor < end:
+                free.append((cursor, end))
+        return free
 
     def get_weekly_agenda(self, db: Session, *, week_start: date, professional_id: int | None = None) -> list[Appointment]:
         return self.list_appointments(

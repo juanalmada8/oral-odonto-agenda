@@ -58,6 +58,9 @@
   --info-bg: var(--ocean-50);
   --neutral-fg: #4f5c65;
   --neutral-bg: #eef1f3;
+  /* Franja de estado de la agenda: no es texto, alcanza con 3:1 sobre blanco. */
+  --success-mark: #2e8a4e;
+  --warning-mark: #b7791f;
 
   --radius-sm: 6px;
   --radius: 8px;
@@ -3045,4 +3048,221 @@ fieldset {
 .upcoming-empty {
   margin: 4px 0 0;
   color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- agenda del día (spec 0013)
+   El día del sillón, en orden. Cada turno lleva a la izquierda una franja de 3px con el
+   color de su estado; el estado sigue escrito en la etiqueta. Los huecos libres son lo que
+   recepción ofrece por teléfono: borde punteado y texto, sin relleno. El sillón ocupado por
+   otra profesional queda en gris: ocupa lugar pero no pide atención. */
+
+.timeline {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.timeline-time {
+  display: flex;
+  flex-direction: column;
+  padding-top: 12px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-time__end {
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Columnas fijas para estado y acciones: así las etiquetas quedan alineadas de un turno al otro. */
+.timeline-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px 140px;
+  gap: 8px 18px;
+  align-items: center;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.timeline-item--confirmed .timeline-card {
+  border-left-color: var(--success-mark);
+}
+
+.timeline-item--reserved .timeline-card,
+.timeline-item--pending_payment .timeline-card {
+  border-left-color: var(--warning-mark);
+}
+
+.timeline-item--completed .timeline-card {
+  border-left-color: var(--ocean-600);
+}
+
+.timeline-item--no_show .timeline-card {
+  border-left-color: var(--danger-fg);
+}
+
+/* Lo que ya pasó baja un tono: la atención va a lo que viene. */
+.timeline-item--completed .timeline-card,
+.timeline-item--no_show .timeline-card {
+  background: var(--surface-2);
+}
+
+.timeline-card__patient {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.timeline-card__meta {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.timeline-card__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.timeline-card__state .attendance-ok,
+.timeline-card__state .origin {
+  margin: 0;
+}
+
+.timeline-card__actions {
+  justify-content: flex-end;
+}
+
+.timeline-note {
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.timeline-item--free .timeline-note {
+  border: 1px dashed var(--ocean-200);
+  color: var(--ocean-700);
+}
+
+.timeline-item--busy .timeline-note {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.timeline-note__range {
+  color: var(--faint);
+}
+
+.timeline-empty {
+  padding: 28px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-align: center;
+}
+
+.timeline-cancelled {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.timeline-cancelled > summary {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.timeline-cancelled__list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-cancelled__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .timeline-item {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .timeline-time {
+    font-size: 14px;
+  }
+
+  .timeline-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .timeline-card__state {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .timeline-card__state .origin {
+    flex-basis: 100%;
+  }
+
+  .timeline-card__actions {
+    justify-content: stretch;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .timeline-card__actions > a,
+  .timeline-card__actions > form {
+    flex: 1;
+  }
+
+  .timeline-card__actions .ghost-button.compact,
+  .timeline-card__actions .primary-button.compact,
+  .timeline-card__actions .row-menu > summary {
+    width: 100%;
+    min-height: var(--control);
+  }
+
+  .timeline-card__actions .row-menu > summary {
+    width: var(--control);
+  }
+
+  .timeline-note {
+    font-size: 13px;
+  }
 }

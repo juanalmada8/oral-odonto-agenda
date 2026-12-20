@@ -37,3 +37,4 @@ La especificación dice **qué**; el [ADR](../decisions/) dice **por qué se eli
 | [0010](0010-base-en-neon.md) | La base vive en Neon y se respalda sola | Implementada |
 | [0011](0011-origen-del-turno.md) | Quién creó cada turno: el paciente por la web o una persona del equipo | Implementada |
 | [0012](0012-recordatorio-por-whatsapp-desde-el-panel.md) | Recordatorio por WhatsApp desde el panel, con el link para confirmar | Implementada |
+| [0013](0013-agenda-del-dia-del-sillon.md) | La agenda del día como línea de tiempo del sillón, con los huecos libres | Implementada |

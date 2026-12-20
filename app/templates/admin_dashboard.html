@@ -56,45 +56,67 @@
     </form>
   </div>
 
-  <div class="table-wrap">
-    <table class="data-table data-table--stacked data-table--agenda">
-      <thead>
-        <tr>
-          <th>Hora</th>
-          <th>Paciente</th>
-          {% if not is_professional %}<th>Profesional</th>{% endif %}
-          <th>Estado</th>
-          <th>Seña</th>
-          <th>Motivo</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for appointment in appointments if appointment.status.value != 'expired' %}
-        <tr>
-          <td data-label="Hora"><strong>{{ appointment.starts_at.strftime("%H:%M") }}</strong><div class="muted small">{{ appointment.duration_minutes }} min</div></td>
-          <td data-label="Paciente">
-            <strong>{{ appointment.patient.first_name }} {{ appointment.patient.last_name }}</strong>
-            <div class="muted small">DNI {{ appointment.patient.dni }}{% if appointment.notification_phone %} · {{ appointment.notification_phone | phone }}{% endif %}</div>
-          </td>
-          {% if not is_professional %}<td data-label="Profesional">{{ appointment.professional.first_name }} {{ appointment.professional.last_name }}</td>{% endif %}
-          <td data-label="Estado">
-            {{ status_badge(appointment.status) }}
-            {% if appointment.attendance_confirmed_at %}<div class="muted small attendance-ok">✓ Confirmó el paciente</div>{% endif %}
-            {{ origin_line(origins.get(appointment.id)) }}
-          </td>
-          <td data-label="Seña">{{ payment_badge(appointment) }}</td>
-          <td data-label="Motivo">{{ appointment.reason or "—" }}</td>
-          <td data-label="Acciones"><div class="row-actions">{{ whatsapp_button(appointment) }}{{ appointment_actions(appointment, actions_for(appointment), request.url.path ~ '?' ~ request.url.query) }}</div></td>
-        </tr>
-        {% else %}
-        <tr>
-          <td colspan="7" class="empty-row">No hay turnos para esta fecha.</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  {# El día del sillón (spec 0013): turnos en orden y, entre ellos, lo que queda libre. #}
+  {% set entries = timeline.entries if timeline else [] %}
+  <ol class="timeline" data-timeline>
+    {% for entry in entries %}
+    {% if entry.kind == 'appointment' %}
+    {% set appointment = entry.appointment %}
+    <li class="timeline-item timeline-item--appointment timeline-item--{{ appointment.status.value }}">
+      <div class="timeline-time">
+        <time>{{ entry.starts_at.strftime("%H:%M") }}</time>
+        <time class="timeline-time__end">{{ entry.ends_at.strftime("%H:%M") }}</time>
+      </div>
+      <div class="timeline-card">
+        <div class="timeline-card__main">
+          <p class="timeline-card__patient">{{ appointment.patient.first_name }} {{ appointment.patient.last_name }}</p>
+          <p class="timeline-card__meta">
+            {{ appointment.reason or "Sin motivo cargado" }} · {{ entry.minutes | duration }}{% if not is_professional %} · {{ appointment.professional.first_name }} {{ appointment.professional.last_name }}{% endif %}
+          </p>
+          <p class="timeline-card__meta">DNI {{ appointment.patient.dni }}{% if appointment.notification_phone %} · {{ appointment.notification_phone | phone }}{% endif %}</p>
+        </div>
+        <div class="timeline-card__state">
+          {{ status_badge(appointment.status) }}
+          {% if appointment.attendance_confirmed_at %}<span class="small attendance-ok">✓ Confirmó el paciente</span>{% endif %}
+          {% if appointment.deposit_amount %}{{ payment_badge(appointment) }}{% endif %}
+          {{ origin_line(origins.get(appointment.id)) }}
+        </div>
+        <div class="timeline-card__actions row-actions">
+          {{ whatsapp_button(appointment) }}
+          {{ appointment_actions(appointment, actions_for(appointment), request.url.path ~ '?' ~ request.url.query) }}
+        </div>
+      </div>
+    </li>
+    {% elif entry.kind == 'busy' %}
+    <li class="timeline-item timeline-item--busy">
+      <div class="timeline-time" aria-hidden="true"></div>
+      <p class="timeline-note">Sillón ocupado · {{ entry.professional_name }} <span class="timeline-note__range">· {{ entry.starts_at.strftime("%H:%M") }} a {{ entry.ends_at.strftime("%H:%M") }}</span></p>
+    </li>
+    {% else %}
+    <li class="timeline-item timeline-item--free">
+      <div class="timeline-time" aria-hidden="true"></div>
+      <p class="timeline-note"><strong>Libre</strong> · {{ entry.starts_at.strftime("%H:%M") }} a {{ entry.ends_at.strftime("%H:%M") }} · {{ entry.minutes | duration }}</p>
+    </li>
+    {% endif %}
+    {% else %}
+    <li class="timeline-empty">No hay turnos ni horario de atención este día.</li>
+    {% endfor %}
+  </ol>
+  <!-- data-timeline-end -->
+
+  {% if timeline and timeline.cancelled %}
+  <details class="timeline-cancelled" data-cancelled>
+    <summary>Cancelados ({{ timeline.cancelled | length }})</summary>
+    <ul class="timeline-cancelled__list">
+      {% for appointment in timeline.cancelled %}
+      <li>
+        <span><strong>{{ appointment.starts_at.strftime("%H:%M") }}</strong> · {{ appointment.patient.first_name }} {{ appointment.patient.last_name }}{% if not is_professional %} · {{ appointment.professional.first_name }} {{ appointment.professional.last_name }}{% endif %}</span>
+        <span class="row-actions">{{ appointment_actions(appointment, actions_for(appointment), request.url.path ~ '?' ~ request.url.query) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
 </section>
 
 <section class="surface upcoming">

@@ -80,7 +80,16 @@ def whatsapp_reminder_url(appointment) -> str | None:
     return f"https://wa.me/{whatsapp_recipient(phone)}?text={quote(text, safe='')}"
 
 
+def duration_label(minutes: int) -> str:
+    """90 → "1 h 30", 60 → "1 h", 45 → "45 min": como se dice en el consultorio."""
+    hours, rest = divmod(int(minutes), 60)
+    if not hours:
+        return f"{rest} min"
+    return f"{hours} h {rest:02d}" if rest else f"{hours} h"
+
+
 templates.env.filters["money"] = format_money
+templates.env.filters["duration"] = duration_label
 templates.env.filters["long_date"] = format_long_date
 templates.env.filters["short_date"] = format_short_date
 templates.env.filters["mask_email"] = mask_email
